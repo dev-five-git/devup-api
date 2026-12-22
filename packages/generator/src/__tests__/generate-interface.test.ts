@@ -93,7 +93,7 @@ test.each([
       },
     },
   ],
-] as const)('generateInterface returns interface for schema: %s', (schema) => {
+] as const)('generateInterface returns interface for schema', (schema) => {
   expect(
     generateInterface(createSchemas(createDocument(schema as any))),
   ).toMatchSnapshot()

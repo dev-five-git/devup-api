@@ -1,6 +1,6 @@
 // Bun Snapshot v1, https://bun.sh/docs/test/snapshots
 
-exports[`getTypeFromSchema returns interface for schema: %s 1`] = `
+exports[`getTypeFromSchema returns interface for schema 1`] = `
 {
   "default": undefined,
   "type": {
@@ -16,7 +16,7 @@ exports[`getTypeFromSchema returns interface for schema: %s 1`] = `
 }
 `;
 
-exports[`getTypeFromSchema returns interface for schema: %s 2`] = `
+exports[`getTypeFromSchema returns interface for schema 2`] = `
 {
   "default": undefined,
   "type": {
@@ -32,7 +32,7 @@ exports[`getTypeFromSchema returns interface for schema: %s 2`] = `
 }
 `;
 
-exports[`getTypeFromSchema returns interface for schema: %s 3`] = `
+exports[`getTypeFromSchema returns interface for schema 3`] = `
 {
   "default": undefined,
   "type": {
@@ -48,7 +48,7 @@ exports[`getTypeFromSchema returns interface for schema: %s 3`] = `
 }
 `;
 
-exports[`getTypeFromSchema returns interface for schema: %s 4`] = `
+exports[`getTypeFromSchema returns interface for schema 4`] = `
 {
   "default": undefined,
   "type": {
@@ -64,7 +64,7 @@ exports[`getTypeFromSchema returns interface for schema: %s 4`] = `
 }
 `;
 
-exports[`getTypeFromSchema returns interface for schema: %s 5`] = `
+exports[`getTypeFromSchema returns interface for schema 5`] = `
 {
   "default": undefined,
   "type": {
@@ -80,7 +80,7 @@ exports[`getTypeFromSchema returns interface for schema: %s 5`] = `
 }
 `;
 
-exports[`getTypeFromSchema returns interface for schema: %s 6`] = `
+exports[`getTypeFromSchema returns interface for schema 6`] = `
 {
   "default": undefined,
   "type": {
@@ -96,7 +96,7 @@ exports[`getTypeFromSchema returns interface for schema: %s 6`] = `
 }
 `;
 
-exports[`getTypeFromSchema returns interface for schema: %s 7`] = `
+exports[`getTypeFromSchema returns interface for schema 7`] = `
 {
   "default": undefined,
   "type": {
@@ -112,7 +112,7 @@ exports[`getTypeFromSchema returns interface for schema: %s 7`] = `
 }
 `;
 
-exports[`getTypeFromSchema returns interface for schema: %s 8`] = `
+exports[`getTypeFromSchema returns interface for schema 8`] = `
 {
   "default": undefined,
   "type": {
@@ -128,7 +128,7 @@ exports[`getTypeFromSchema returns interface for schema: %s 8`] = `
 }
 `;
 
-exports[`getTypeFromSchema returns interface for schema: %s 9`] = `
+exports[`getTypeFromSchema returns interface for schema 9`] = `
 {
   "default": undefined,
   "type": {
@@ -147,7 +147,7 @@ exports[`getTypeFromSchema returns interface for schema: %s 9`] = `
 }
 `;
 
-exports[`getTypeFromSchema returns interface for schema: %s 10`] = `
+exports[`getTypeFromSchema returns interface for schema 10`] = `
 {
   "default": undefined,
   "type": {
@@ -166,7 +166,7 @@ exports[`getTypeFromSchema returns interface for schema: %s 10`] = `
 }
 `;
 
-exports[`getTypeFromSchema returns interface for schema: %s 11`] = `
+exports[`getTypeFromSchema returns interface for schema 11`] = `
 {
   "default": undefined,
   "type": {
@@ -176,7 +176,7 @@ exports[`getTypeFromSchema returns interface for schema: %s 11`] = `
 }
 `;
 
-exports[`getTypeFromSchema returns interface for schema: %s 12`] = `
+exports[`getTypeFromSchema returns interface for schema 12`] = `
 {
   "default": undefined,
   "type": {
@@ -186,7 +186,7 @@ exports[`getTypeFromSchema returns interface for schema: %s 12`] = `
 }
 `;
 
-exports[`getTypeFromSchema returns interface for schema: %s 13`] = `
+exports[`getTypeFromSchema returns interface for schema 13`] = `
 {
   "default": undefined,
   "type": {
@@ -205,7 +205,7 @@ exports[`getTypeFromSchema returns interface for schema: %s 13`] = `
 }
 `;
 
-exports[`getTypeFromSchema returns interface for schema: %s 14`] = `
+exports[`getTypeFromSchema returns interface for schema 14`] = `
 {
   "default": undefined,
   "type": {
@@ -224,7 +224,7 @@ exports[`getTypeFromSchema returns interface for schema: %s 14`] = `
 }
 `;
 
-exports[`getTypeFromSchema returns interface for schema: %s 15`] = `
+exports[`getTypeFromSchema returns interface for schema 15`] = `
 {
   "default": undefined,
   "type": {
@@ -243,7 +243,7 @@ exports[`getTypeFromSchema returns interface for schema: %s 15`] = `
 }
 `;
 
-exports[`getTypeFromSchema returns interface for schema: %s 16`] = `
+exports[`getTypeFromSchema returns interface for schema 16`] = `
 {
   "default": undefined,
   "type": {
@@ -262,28 +262,28 @@ exports[`getTypeFromSchema returns interface for schema: %s 16`] = `
 }
 `;
 
-exports[`getTypeFromSchema returns interface for schema: %s 17`] = `
+exports[`getTypeFromSchema returns interface for schema 17`] = `
 {
   "default": undefined,
   "type": "unknown",
 }
 `;
 
-exports[`getTypeFromSchema returns interface for schema: %s 18`] = `
+exports[`getTypeFromSchema returns interface for schema 18`] = `
 {
   "default": undefined,
   "type": "unknown",
 }
 `;
 
-exports[`getTypeFromSchema returns interface for schema: %s 19`] = `
+exports[`getTypeFromSchema returns interface for schema 19`] = `
 {
   "default": undefined,
   "type": "unknown",
 }
 `;
 
-exports[`getTypeFromSchema returns interface for schema: %s 20`] = `
+exports[`getTypeFromSchema returns interface for schema 20`] = `
 {
   "default": undefined,
   "type": "unknown",
