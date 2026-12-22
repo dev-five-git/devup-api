@@ -446,12 +446,23 @@ const products = await api.get('getProducts', {
     tags: ['sale', 'new']
   }
 })
+
+// null and undefined values are omitted
+const filtered = await api.get('getUsers', {
+  query: { page: 1, status: undefined } // ?page=1
+})
 ```
 
 ### **Headers**
 
 ```ts
-// Custom headers
+// Default headers, sent with every request
+const api = createApi({
+  baseUrl: 'https://api.example.com',
+  headers: { 'X-Custom-Header': 'default-value' }
+})
+
+// Custom headers (override default headers with the same name)
 const user = await api.get('/users/{id}', {
   params: { id: '123' },
   headers: {

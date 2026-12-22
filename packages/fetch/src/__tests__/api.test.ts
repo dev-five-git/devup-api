@@ -208,10 +208,87 @@ test('request merges defaultOptions with request options', async () => {
   expect(call).toBeDefined()
   if (call) {
     const request = call[0] as Request
-    // Headers are merged, but we can't easily test the merged result
-    // So we just verify the request was made
-    expect(request).toBeDefined()
+    expect(request.headers.get('X-Default')).toBe('default-value')
+    expect(request.headers.get('X-Request')).toBe('request-value')
   }
+})
+
+test.each([
+  ['object', { 'X-Token': 'default' }],
+  ['Headers', new Headers({ 'X-Token': 'default' })],
+  ['entries', [['X-Token', 'default']] as [string, string][]],
+])(
+  'default headers given as %s are sent and per-call headers win',
+  async (_, headers) => {
+    const api = createApi({ baseUrl: 'https://api.example.com', headers })
+    const mockFetch = globalThis.fetch as unknown as ReturnType<typeof mock>
+
+    await api.get('/test' as never)
+    await api.get(
+      '/test' as never,
+      { headers: { 'x-token': 'per-call' } } as never,
+    )
+    await api.get('/test' as never)
+
+    expect(
+      mockFetch.mock.calls.map(([request]) =>
+        (request as Request).headers.get('X-Token'),
+      ),
+    ).toEqual(['default', 'per-call', 'default'])
+  },
+)
+
+test('default Content-Type applies to JSON bodies', async () => {
+  const api = createApi({
+    baseUrl: 'https://api.example.com',
+    headers: { 'Content-Type': 'application/vnd.api+json' },
+  })
+  const mockFetch = globalThis.fetch as unknown as ReturnType<typeof mock>
+
+  await api.post('/test' as never, { body: { a: 1 } } as never)
+
+  const [request] = mockFetch.mock.calls[0] as [Request]
+  expect(request.headers.get('Content-Type')).toBe('application/vnd.api+json')
+})
+
+test.each([
+  ['FormData', () => new FormData(), 'multipart/form-data'],
+  [
+    'URLSearchParams',
+    () => new URLSearchParams('a=1'),
+    'application/x-www-form-urlencoded',
+  ],
+  ['Blob', () => new Blob(['x'], { type: 'image/png' }), 'image/png'],
+])(
+  'default Content-Type does not override the type of a %s body',
+  async (_, createBody, expected) => {
+    const api = createApi({
+      baseUrl: 'https://api.example.com',
+      headers: { 'Content-Type': 'application/json' },
+    })
+    const mockFetch = globalThis.fetch as unknown as ReturnType<typeof mock>
+
+    await api.post('/test' as never, { body: createBody() } as never)
+
+    const [request] = mockFetch.mock.calls[0] as [Request]
+    expect(request.headers.get('Content-Type')).toStartWith(expected)
+  },
+)
+
+test.each([
+  [
+    { page: 1, query: undefined, status: null },
+    'https://api.example.com/test?page=1',
+  ],
+  [{ query: undefined }, 'https://api.example.com/test'],
+])('request omits nullish query values: %p -> %s', async (query, expected) => {
+  const api = createApi('https://api.example.com')
+  const mockFetch = globalThis.fetch as unknown as ReturnType<typeof mock>
+
+  await api.get('/test' as never, { query } as never)
+
+  const [request] = mockFetch.mock.calls[0] as [Request]
+  expect(request.url).toBe(expected)
 })
 
 test('request uses params to replace path parameters', async () => {
