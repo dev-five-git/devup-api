@@ -235,7 +235,23 @@ export class DevupApi<S extends ConditionalKeys<DevupApiServers>> {
       params,
       ...restOptions
     }: DevupApiRequestInit = options[0] || {}
-    const mergedHeaders = new Headers(headers)
+    const requestHeaders = new Headers(headers)
+    const mergedHeaders = new Headers(this.defaultOptions.headers)
+    requestHeaders.forEach((value, key) => {
+      mergedHeaders.set(key, value)
+    })
+    // These bodies define their own Content-Type (e.g. the multipart boundary),
+    // so a client-wide default must not replace it.
+    if (
+      !requestHeaders.has('Content-Type') &&
+      (body instanceof FormData ||
+        body instanceof URLSearchParams ||
+        body instanceof Blob ||
+        (isPlainObject(body) &&
+          (bodyType === 'form' || bodyType === 'multipart')))
+    ) {
+      mergedHeaders.delete('Content-Type')
+    }
     const mergedOptions = {
       ...this.defaultOptions,
       ...restOptions,
@@ -271,7 +287,8 @@ export class DevupApi<S extends ConditionalKeys<DevupApiServers>> {
         }
       }
     }
-    const queryString = query ? `?${getQueryString(query).toString()}` : ''
+    const search = query ? getQueryString(query).toString() : ''
+    const queryString = search ? `?${search}` : ''
     let request = new Request(
       getApiEndpoint(this.baseUrl, url, params) + queryString,
       requestOptions as RequestInit,

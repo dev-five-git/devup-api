@@ -15,9 +15,11 @@ npm install @devup-api/fetch
 ```ts
 import { createApi } from '@devup-api/fetch'
 
-const api = createApi('https://api.example.com', {
+const api = createApi({
+  baseUrl: 'https://api.example.com',
+  // Sent with every request; per-call headers take precedence
   headers: {
-    'Content-Type': 'application/json'
+    'X-Custom-Header': 'custom-value'
   }
 })
 ```

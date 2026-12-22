@@ -1,0 +1,7 @@
+{
+  "changes": {
+    "packages/fetch/package.json": "Patch"
+  },
+  "note": "Send createApi default headers with every request and omit null and undefined query values",
+  "date": "2026-12-22T00:00:00Z"
+}

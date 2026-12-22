@@ -1,6 +1,6 @@
 // Bun Snapshot v1, https://bun.sh/docs/test/snapshots
 
-exports[`generateInterface returns interface for schema: %s 1`] = `
+exports[`generateInterface returns interface for schema 1`] = `
 "import "@devup-api/fetch";
 import type { DevupObject } from "@devup-api/fetch";
 
@@ -44,7 +44,7 @@ declare module "@devup-api/fetch" {
 }"
 `;
 
-exports[`generateInterface returns interface for schema: %s 2`] = `
+exports[`generateInterface returns interface for schema 2`] = `
 "import "@devup-api/fetch";
 import type { DevupObject } from "@devup-api/fetch";
 

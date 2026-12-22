@@ -105,6 +105,26 @@ describe('bodyType-aware serialization', () => {
     }
   })
 
+  test.each([
+    ['submitForm', 'application/x-www-form-urlencoded'],
+    ['uploadFile', 'multipart/form-data'],
+  ])(
+    'default Content-Type does not override the bodyType of %s',
+    async (operationId, expected) => {
+      const api = new DevupApi(
+        'https://api.example.com',
+        { headers: { 'Content-Type': 'application/json' } },
+        'openapi.json',
+      )
+      const mockFetch = globalThis.fetch as unknown as ReturnType<typeof mock>
+
+      await api.post(operationId as never, { body: { name: 'test' } } as never)
+
+      const [request] = mockFetch.mock.calls[0] as [Request]
+      expect(request.headers.get('Content-Type')).toStartWith(expected)
+    },
+  )
+
   test('bodyType undefined (default): plain object body serialized as JSON', async () => {
     const api = new DevupApi(
       'https://api.example.com',

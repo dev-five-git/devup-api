@@ -153,7 +153,7 @@ test.each([
     },
     {},
   ],
-])('getTypeFromSchema returns interface for schema: %s', (schema, document) => {
+])('getTypeFromSchema returns interface for schema', (schema, document) => {
   expect(
     getTypeFromSchema(schema as any, createDocument(document as any)),
   ).toMatchSnapshot()
