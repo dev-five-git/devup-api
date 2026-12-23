@@ -288,7 +288,8 @@ export function collectSchemaNames(
       collectSchemaNames(prop, targetSet, options)
     }
   }
-  if (s.type === 'array' && 'items' in s && s.items) {
+  // A nullable array is `type: ["array", "null"]` in OpenAPI 3.1.
+  if (getPrimaryType(s) === 'array' && 'items' in s && s.items) {
     collectSchemaNames(s.items, targetSet, options)
   }
 }
