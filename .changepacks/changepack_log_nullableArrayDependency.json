@@ -1,0 +1,7 @@
+{
+  "changes": {
+    "packages/generator/package.json": "Patch"
+  },
+  "note": "Define the zod schemas used by the items of a nullable array (type: [\"array\", \"null\"]) instead of leaving a reference to a missing variable",
+  "date": "2026-12-23T02:35:00Z"
+}
