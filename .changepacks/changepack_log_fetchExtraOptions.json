@@ -1,7 +1,0 @@
-{
-  "changes": {
-    "packages/fetch/package.json": "Patch"
-  },
-  "note": "Pass every option that a Request drops (proxy, tls and so on, not only next) to fetch, without undoing what a middleware changed",
-  "date": "2026-12-25T06:15:00Z"
-}
