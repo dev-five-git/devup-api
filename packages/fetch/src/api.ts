@@ -22,6 +22,7 @@ import { convertResponse } from './response-converter'
 import { getApiEndpointInfo } from './url-map'
 import {
   getApiEndpoint,
+  getExtraFetchOptions,
   getQueryString,
   isPlainObject,
   objectToFormData,
@@ -296,9 +297,7 @@ export class DevupApi<S extends ConditionalKeys<DevupApiServers>> {
 
     const finalMiddleware = [...this.middleware, ...middleware]
 
-    // A Request only keeps standard options, so Next.js (and vinext) would never
-    // see `next`. Hand it to fetch directly instead.
-    const { next } = mergedOptions as { next?: unknown }
+    const extraOptions = getExtraFetchOptions(mergedOptions)
 
     let tempResponse: Response | undefined
 
@@ -331,7 +330,7 @@ export class DevupApi<S extends ConditionalKeys<DevupApiServers>> {
 
     const ret = (await (tempResponse
       ? convertResponse(request, tempResponse)
-      : (next ? fetch(request, { next } as RequestInit) : fetch(request)).then(
+      : (extraOptions ? fetch(request, extraOptions) : fetch(request)).then(
           (response) => convertResponse(request, response),
         ))) as DevupApiResponse<
       ExtractValue<O, 'response'>,
