@@ -328,9 +328,16 @@ export class DevupApi<S extends ConditionalKeys<DevupApiServers>> {
       }
     }
 
-    const ret = (await (tempResponse
+    // Middleware that sees the response may send the request again, which needs its body
+    const sent = finalMiddleware.some(
+      ({ onResponse, onError }) => onResponse || onError,
+    )
+      ? (request.clone() as Request)
+      : request
+
+    let ret = (await (tempResponse
       ? convertResponse(request, tempResponse)
-      : (extraOptions ? fetch(request, extraOptions) : fetch(request)).then(
+      : (extraOptions ? fetch(sent, extraOptions) : fetch(sent)).then(
           (response) => convertResponse(request, response),
         ))) as DevupApiResponse<
       ExtractValue<O, 'response'>,
@@ -338,7 +345,7 @@ export class DevupApi<S extends ConditionalKeys<DevupApiServers>> {
     >
 
     let response = ret.response
-    const hasError = !ret.response.ok
+    let hasError = !ret.response.ok
     let error: unknown = ret.error
 
     for (const middleware of finalMiddleware) {
@@ -371,6 +378,16 @@ export class DevupApi<S extends ConditionalKeys<DevupApiServers>> {
 
       if (result) {
         if (result instanceof Response) {
+          // Not of one that was read, such as the one it was called with
+          if (!result.bodyUsed) {
+            // A clone, so that the response can still be read
+            ret = (await convertResponse(
+              request,
+              result.clone() as Response,
+            )) as typeof ret
+            error = ret.error
+            hasError = !result.ok
+          }
           response = result
           break
         }
