@@ -1,7 +1,0 @@
-{
-  "changes": {
-    "packages/fetch/package.json": "Patch"
-  },
-  "note": "Pass the next option (revalidate, tags) to fetch so Next.js and vinext can cache requests; it used to be dropped when the Request was created",
-  "date": "2026-12-25T05:45:00Z"
-}
