@@ -296,6 +296,10 @@ export class DevupApi<S extends ConditionalKeys<DevupApiServers>> {
 
     const finalMiddleware = [...this.middleware, ...middleware]
 
+    // A Request only keeps standard options, so Next.js (and vinext) would never
+    // see `next`. Hand it to fetch directly instead.
+    const { next } = mergedOptions as { next?: unknown }
+
     let tempResponse: Response | undefined
 
     for (const middleware of finalMiddleware) {
@@ -327,8 +331,8 @@ export class DevupApi<S extends ConditionalKeys<DevupApiServers>> {
 
     const ret = (await (tempResponse
       ? convertResponse(request, tempResponse)
-      : fetch(request).then((response) =>
-          convertResponse(request, response),
+      : (next ? fetch(request, { next } as RequestInit) : fetch(request)).then(
+          (response) => convertResponse(request, response),
         ))) as DevupApiResponse<
       ExtractValue<O, 'response'>,
       ExtractValue<O, 'error'>

@@ -120,6 +120,16 @@ function UserCard({ user }: { user: DevupObject['User'] }) { /* ... */ }
 const product: DevupObject<'response', 'openapi2.json'>['Product'] = data
 ```
 
+### Next.js Caching
+
+`next` is handed to `fetch` as is, so server components can cache and revalidate a request in Next.js or vinext:
+
+```ts
+const { data } = await api.get('/posts', {
+  next: { revalidate: 300, tags: ['posts'] }
+})
+```
+
 ### Middleware
 
 ```ts

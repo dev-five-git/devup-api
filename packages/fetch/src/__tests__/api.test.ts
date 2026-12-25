@@ -667,6 +667,58 @@ test('middleware can be passed in request options', async () => {
   expect(mockFetch).toHaveBeenCalledTimes(1)
 })
 
+test('next options reach fetch for the framework cache', async () => {
+  const next = { revalidate: 60, tags: ['posts'] }
+  const api = new DevupApi('https://api.example.com', undefined, 'openapi.json')
+  const fetcher = globalThis.fetch as unknown as ReturnType<typeof mock>
+
+  await api.get('/test' as never, { next } as never)
+
+  expect(fetcher.mock.calls[0]?.[1]).toEqual({ next })
+})
+
+test('next options survive a middleware that replaces the request', async () => {
+  const next = { revalidate: 60 }
+  const api = new DevupApi('https://api.example.com', undefined, 'openapi.json')
+  const fetcher = globalThis.fetch as unknown as ReturnType<typeof mock>
+  api.use({
+    onRequest: async ({ request }) =>
+      new Request(request, { headers: { Authorization: 'Bearer token' } }),
+  })
+
+  await api.get('/test' as never, { next } as never)
+
+  const [request, init] = fetcher.mock.calls[0] ?? []
+  expect((request as Request).headers.get('Authorization')).toBe('Bearer token')
+  expect(init).toEqual({ next })
+})
+
+test('next options of a request replace the default ones', async () => {
+  const api = new DevupApi(
+    'https://api.example.com',
+    { next: { revalidate: 60 } } as never,
+    'openapi.json',
+  )
+  const fetcher = globalThis.fetch as unknown as ReturnType<typeof mock>
+
+  await api.get('/test' as never)
+  await api.get('/test' as never, { next: { revalidate: 0 } } as never)
+
+  expect(fetcher.mock.calls.map((call) => call[1])).toEqual([
+    { next: { revalidate: 60 } },
+    { next: { revalidate: 0 } },
+  ])
+})
+
+test('fetch receives only the request without next options', async () => {
+  const api = new DevupApi('https://api.example.com', undefined, 'openapi.json')
+  const fetcher = globalThis.fetch as unknown as ReturnType<typeof mock>
+
+  await api.get('/test' as never)
+
+  expect(fetcher.mock.calls[0]).toHaveLength(1)
+})
+
 test('request uses method from options when provided', async () => {
   const api = new DevupApi('https://api.example.com', undefined, 'openapi.json')
   const mockFetch = globalThis.fetch as unknown as ReturnType<typeof mock>
