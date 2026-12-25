@@ -710,7 +710,64 @@ test('next options of a request replace the default ones', async () => {
   ])
 })
 
-test('fetch receives only the request without next options', async () => {
+test('any option a Request drops reaches fetch', async () => {
+  const api = new DevupApi(
+    'https://api.example.com',
+    { tls: { rejectUnauthorized: false } } as never,
+    'openapi.json',
+  )
+  const fetcher = globalThis.fetch as unknown as ReturnType<typeof mock>
+
+  await api.get('/test' as never, { proxy: 'http://localhost:8080' } as never)
+
+  expect(fetcher.mock.calls[0]?.[1]).toEqual({
+    tls: { rejectUnauthorized: false },
+    proxy: 'http://localhost:8080',
+  })
+})
+
+test('options a middleware can change are not given to fetch again', async () => {
+  const next = { revalidate: 60 }
+  const api = new DevupApi(
+    'https://api.example.com',
+    { headers: { 'X-Default': '1' } },
+    'openapi.json',
+  )
+  const fetcher = globalThis.fetch as unknown as ReturnType<typeof mock>
+  const timeout = AbortSignal.abort()
+
+  await api.post(
+    '/test/{id}' as never,
+    {
+      body: { name: 'a' },
+      cache: 'no-store',
+      credentials: 'include',
+      headers: { 'X-Request': '1' },
+      middleware: [
+        {
+          onRequest: async ({ request }: { request: Request }) => {
+            const headers = new Headers(request.headers)
+            headers.set('Authorization', 'Bearer token')
+            return new Request(request, { headers, signal: timeout })
+          },
+        },
+      ],
+      next,
+      params: { id: 1 },
+      query: { page: 1 },
+      signal: new AbortController().signal,
+    } as never,
+  )
+
+  const [request, init] = fetcher.mock.calls[0] ?? []
+  expect(init).toEqual({ next })
+  expect((request as Request).headers.get('Authorization')).toBe('Bearer token')
+  expect((request as Request).headers.get('X-Default')).toBe('1')
+  expect((request as Request).signal.aborted).toBe(true)
+  expect(await (request as Request).json()).toEqual({ name: 'a' })
+})
+
+test('fetch receives only the request without extra options', async () => {
   const api = new DevupApi('https://api.example.com', undefined, 'openapi.json')
   const fetcher = globalThis.fetch as unknown as ReturnType<typeof mock>
 

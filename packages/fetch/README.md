@@ -87,7 +87,7 @@ const result = await api.delete('deleteUser', {
 
 ### Next.js Caching
 
-`next` is handed to `fetch` as is, so server components can cache and revalidate a request in Next.js or vinext:
+Options outside the `Request` standard, such as `proxy` or `tls` on Bun, are handed to `fetch` as is. With `next`, server components can cache and revalidate a request in Next.js or vinext:
 
 ```ts
 const { data } = await api.get('/posts', {

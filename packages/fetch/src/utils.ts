@@ -81,3 +81,39 @@ export function getQueryString(
   }
   return new URLSearchParams(query)
 }
+
+// What a Request already carries, plus the options devup-api reads itself.
+const REQUEST_OPTIONS = new Set([
+  'body',
+  'cache',
+  'credentials',
+  'duplex',
+  'headers',
+  'integrity',
+  'keepalive',
+  'method',
+  'middleware',
+  'mode',
+  'params',
+  'priority',
+  'query',
+  'redirect',
+  'referrer',
+  'referrerPolicy',
+  'signal',
+  'window',
+])
+
+/**
+ * Options that `new Request()` drops, such as `next` (Next.js) or `proxy` and `tls` (Bun).
+ * They have to go to fetch directly. The rest stays out, because an option given to
+ * fetch wins over the Request and would undo what a middleware changed.
+ */
+export function getExtraFetchOptions(
+  options: object,
+): Record<string, unknown> | undefined {
+  const extra = Object.entries(options).filter(
+    ([key, value]) => value !== undefined && !REQUEST_OPTIONS.has(key),
+  )
+  return extra.length > 0 ? Object.fromEntries(extra) : undefined
+}
