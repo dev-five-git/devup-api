@@ -531,6 +531,83 @@ test('onResponse middleware can modify response', async () => {
   expect(responseData).toEqual({ id: 1, modified: true })
 })
 
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  })
+
+test('onResponse middleware can send the request again, as the README shows', async () => {
+  const bodies: string[] = []
+  const answers = [json({ code: 'expired' }, 401), json({ id: 1 })]
+  globalThis.fetch = mock(async (request: Request) => {
+    bodies.push(await request.text())
+    return answers.shift()
+  }) as unknown as typeof fetch
+
+  const api = new DevupApi('https://api.example.com', undefined, 'openapi.json')
+  api.use({
+    onResponse: async ({ request, response }) =>
+      response.status === 401 ? fetch(request) : undefined,
+  })
+
+  const result = (await api.post(
+    '/test' as never,
+    { body: { name: 'a' } } as never,
+  )) as any
+
+  expect(bodies).toEqual(['{"name":"a"}', '{"name":"a"}'])
+  expect(result).toMatchObject({ data: { id: 1 }, isOk: true, isError: false })
+  expect(result.error).toBeUndefined()
+  expect(result.response.status).toBe(200)
+})
+
+test('onResponse middleware can turn an answer into an error', async () => {
+  const api = new DevupApi('https://api.example.com', undefined, 'openapi.json')
+  api.use({ onResponse: async () => json({ code: 'broken' }, 500) })
+
+  const result = (await api.get('/test' as never)) as any
+
+  expect(result).toMatchObject({
+    error: { code: 'broken' },
+    isOk: false,
+    isError: true,
+  })
+  expect(result.data).toBeUndefined()
+})
+
+test('onError middleware can answer with something else', async () => {
+  globalThis.fetch = mock(async () =>
+    json({ code: 'down' }, 503),
+  ) as unknown as typeof fetch
+  const api = new DevupApi('https://api.example.com', undefined, 'openapi.json')
+  api.use({ onError: async () => json({ fallback: true }) })
+
+  const result = (await api.get('/test' as never)) as any
+
+  expect(result).toMatchObject({ data: { fallback: true }, isOk: true })
+  expect(result.error).toBeUndefined()
+})
+
+test.each([
+  ['the same response', (response: Response) => response],
+  [
+    'one that was read already',
+    (response: Response) => {
+      const read = new Response('{}', { status: response.status })
+      read.text()
+      return read
+    },
+  ],
+])('onResponse middleware can return %s', async (_, answer) => {
+  const api = new DevupApi('https://api.example.com', undefined, 'openapi.json')
+  api.use({ onResponse: async ({ response }) => answer(response) })
+
+  const result = (await api.get('/test' as never)) as any
+
+  expect(result).toMatchObject({ data: { success: true }, isOk: true })
+})
+
 test('onResponse middleware can return Error', async () => {
   globalThis.fetch = mock(() =>
     Promise.resolve(
