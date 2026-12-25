@@ -28,212 +28,127 @@ function App() {
 
 ## Usage
 
-### Create API Hooks Instance
+### Create the Hooks
+
+Create an API client with `@devup-api/fetch`, and the hooks from it:
 
 ```tsx
-import { createApi } from '@devup-api/react-query'
+// api.ts
+import { createApi } from '@devup-api/fetch'
+import { createQueryClient } from '@devup-api/react-query'
 
-const api = createApi('https://api.example.com', {
-  headers: {
-    'Content-Type': 'application/json'
-  }
+export const api = createApi({
+  baseUrl: 'https://api.example.com',
+  headers: { 'X-Client': 'web' },
 })
+
+export const queryClient = createQueryClient(api)
 ```
 
-### Using Query Hooks (GET requests)
+This is not the `QueryClient` of TanStack Query. Both are needed: that one holds the cache, and this one has the hooks for your API.
+
+### useQuery
 
 ```tsx
-import { createApi } from '@devup-api/react-query'
-
-const api = createApi('https://api.example.com')
+import { queryClient } from './api'
 
 function UsersList() {
   // Using operationId
-  const { data, isLoading, error } = api.useGet('getUsers', {
-    query: { page: 1, limit: 20 }
+  const { data, isLoading, error } = queryClient.useQuery('get', 'getUsers', {
+    query: { page: 1, limit: 20 },
   })
 
   // Using path
-  const { data: user } = api.useGet('/users/{id}', {
+  const { data: user } = queryClient.useQuery('get', '/users/{id}', {
     params: { id: '123' },
-    query: { include: 'posts' }
   })
 
   if (isLoading) return <div>Loading...</div>
   if (error) return <div>Error: {error.message}</div>
-  if (data?.error) return <div>API Error: {data.error}</div>
-  if (data?.data) {
-    return <div>{/* Render your data */}</div>
-  }
-  return null
+  return <div>{/* Render your data */}</div>
 }
 ```
 
-### Using Mutation Hooks (POST, PUT, PATCH, DELETE)
-
-#### POST Request
+React Query options come after the options of the request:
 
 ```tsx
-function CreateUser() {
-  const createUser = api.usePost('createUser')
-
-  const handleSubmit = () => {
-    createUser.mutate({
-      body: {
-        name: 'John Doe',
-        email: 'john@example.com'
-      }
-    })
-  }
-
-  return (
-    <div>
-      <button onClick={handleSubmit} disabled={createUser.isPending}>
-        {createUser.isPending ? 'Creating...' : 'Create User'}
-      </button>
-      {createUser.isError && <div>Error: {createUser.error?.message}</div>}
-      {createUser.data?.data && <div>Success!</div>}
-    </div>
-  )
-}
-```
-
-#### PUT Request
-
-```tsx
-function UpdateUser() {
-  const updateUser = api.usePut('updateUser')
-
-  const handleUpdate = () => {
-    updateUser.mutate({
-      params: { id: '123' },
-      body: {
-        name: 'Jane Doe'
-      }
-    })
-  }
-
-  return <button onClick={handleUpdate}>Update</button>
-}
-```
-
-#### PATCH Request
-
-```tsx
-function PatchUser() {
-  const patchUser = api.usePatch('patchUser')
-
-  const handlePatch = () => {
-    patchUser.mutate({
-      params: { id: '123' },
-      body: {
-        name: 'Jane Doe'
-      }
-    })
-  }
-
-  return <button onClick={handlePatch}>Patch</button>
-}
-```
-
-#### DELETE Request
-
-```tsx
-function DeleteUser() {
-  const deleteUser = api.useDelete('deleteUser')
-
-  const handleDelete = () => {
-    deleteUser.mutate({
-      params: { id: '123' }
-    })
-  }
-
-  return <button onClick={handleDelete}>Delete</button>
-}
-```
-
-### Advanced Query Options
-
-You can pass additional React Query options to customize behavior:
-
-```tsx
-const { data, isLoading } = api.useGet(
+const { data } = queryClient.useQuery(
+  'get',
   'getUsers',
   { query: { page: 1 } },
   {
     staleTime: 5 * 60 * 1000, // 5 minutes
     refetchOnWindowFocus: false,
     retry: 3,
-  }
+  },
 )
 ```
 
-### Advanced Mutation Options
-
-You can pass additional React Query mutation options:
+### useMutation
 
 ```tsx
-const createUser = api.usePost('createUser', {
-  onSuccess: (data) => {
-    console.log('User created:', data.data)
-    // Invalidate and refetch users list
-    queryClient.invalidateQueries({ queryKey: ['getUsers'] })
-  },
-  onError: (error) => {
-    console.error('Failed to create user:', error)
-  },
-})
+import { useQueryClient } from '@tanstack/react-query'
+import { queryClient } from './api'
+
+function CreateUser() {
+  const cache = useQueryClient()
+  const createUser = queryClient.useMutation('post', 'createUser', {
+    onSuccess: () =>
+      // Every page of the list
+      cache.invalidateQueries({
+        queryKey: queryClient.getQueryKey('get', 'getUsers'),
+      }),
+  })
+
+  return (
+    <button
+      disabled={createUser.isPending}
+      onClick={() =>
+        createUser.mutate({
+          body: { name: 'John Doe', email: 'john@example.com' },
+        })
+      }
+    >
+      {createUser.isPending ? 'Creating...' : 'Create User'}
+    </button>
+  )
+}
 ```
 
-### Creating Hooks from Existing API Instance
-
-If you already have a `DevupApi` instance from `@devup-api/fetch`, you can create hooks from it:
+`put`, `patch` and `delete` work the same way. Path parameters go to `mutate` as well:
 
 ```tsx
-import { createApi as createFetchApi } from '@devup-api/fetch'
-import { createApiHooks } from '@devup-api/react-query'
+const deleteUser = queryClient.useMutation('delete', '/users/{id}')
 
-const fetchApi = createFetchApi('https://api.example.com')
-const api = createApiHooks(fetchApi)
-
-// Now you can use api.useGet, api.usePost, etc.
+deleteUser.mutate({ params: { id: '123' } })
 ```
+
+### Query Keys
+
+A key is made of the method, the path and the options, such as `['get', '/users', { query: { page: 1 } }]`. An operationId is turned into its path, so do not write keys by hand. `getQueryKey` returns the key of a request, and without options it matches that request with any options.
 
 ## Response Handling
 
-All hooks return React Query's standard return values, with the response data following the same structure as `@devup-api/fetch`:
+`data` is what the API answered, and `error` is what it answered with an error status. Both are typed based on your OpenAPI schema. Unlike with `@devup-api/fetch`, there is no `{ data, error, response }` around them:
 
 ```tsx
-type DevupApiResponse<T, E> =
-  | { data: T; error?: undefined; response: Response }
-  | { data?: undefined; error: E; response: Response }
-```
+const { data, error } = queryClient.useQuery('get', 'getUser', {
+  params: { id: '123' },
+})
 
-Example:
-
-```tsx
-const { data } = api.useGet('getUser', { params: { id: '123' } })
-
-if (data?.data) {
-  // Success - data.data is fully typed based on your OpenAPI schema
-  console.log(data.data.name)
-  console.log(data.data.email)
-} else if (data?.error) {
-  // Error - data.error is typed based on your OpenAPI error schemas
-  console.error(data.error.message)
-}
-
-// Access raw Response object
-console.log(data?.response.status)
+data?.name
+error?.message
 ```
 
 ## API Methods
 
-- `api.useGet(path, options, queryOptions)` - GET request hook
-- `api.usePost(path, mutationOptions)` - POST request hook
-- `api.usePut(path, mutationOptions)` - PUT request hook
-- `api.usePatch(path, mutationOptions)` - PATCH request hook
-- `api.useDelete(path, mutationOptions)` - DELETE request hook
+- `createQueryClient(api)` - creates the hooks below for an API client
+- `queryClient.useQuery(method, path, options, queryOptions, tanstackClient)`
+- `queryClient.useSuspenseQuery(method, path, options, queryOptions, tanstackClient)`
+- `queryClient.useInfiniteQuery(method, path, options, queryOptions, tanstackClient)` - `options` also takes `getNextPageParam` and `initialPageParam`. The page is sent as `page` in the query
+- `queryClient.useQueries([[method, path, options, queryOptions], ...], { combine })`
+- `queryClient.useMutation(method, path, mutationOptions, tanstackClient)`
+- `queryClient.getQueryKey(method, path, options)`
 
 ## Type Safety
 
