@@ -1,0 +1,7 @@
+{
+  "changes": {
+    "packages/fetch/package.json": "Patch"
+  },
+  "note": "Take data, error and isOk from the Response that a middleware returns, and let it send a request with a body again",
+  "date": "2026-12-25T17:30:00Z"
+}
