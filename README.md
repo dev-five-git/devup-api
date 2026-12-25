@@ -891,7 +891,9 @@ function CreateUserForm() {
     onSuccess: (data) => {
       console.log('User created:', data)
       // Invalidate and refetch
-      tanstackQueryClient.invalidateQueries({ queryKey: ['getUsers'] })
+      tanstackQueryClient.invalidateQueries({
+        queryKey: queryClient.getQueryKey('get', 'getUsers'),
+      })
     },
     onError: (error) => {
       console.error('Failed to create user:', error)
@@ -928,17 +930,20 @@ function CreateUserForm() {
 
 ```tsx
 function UpdateUserForm({ userId }: { userId: string }) {
+  const queryKey = queryClient.getQueryKey('get', '/users/{id}', {
+    params: { id: userId },
+  })
   const mutation = queryClient.useMutation('patch', '/users/{id}', {
     onMutate: async (variables) => {
       // Cancel outgoing refetches
-      await tanstackQueryClient.cancelQueries({ queryKey: ['getUser', userId] })
+      await tanstackQueryClient.cancelQueries({ queryKey })
 
       // Snapshot the previous value
-      const previousUser = tanstackQueryClient.getQueryData(['getUser', userId])
+      const previousUser = tanstackQueryClient.getQueryData(queryKey)
 
       // Optimistically update to the new value
       if (previousUser) {
-        tanstackQueryClient.setQueryData(['getUser', userId], {
+        tanstackQueryClient.setQueryData(queryKey, {
           ...previousUser,
           ...variables.body,
         })
@@ -949,12 +954,12 @@ function UpdateUserForm({ userId }: { userId: string }) {
     onError: (err, variables, context) => {
       // Rollback on error
       if (context?.previousUser) {
-        tanstackQueryClient.setQueryData(['getUser', userId], context.previousUser)
+        tanstackQueryClient.setQueryData(queryKey, context.previousUser)
       }
     },
     onSettled: () => {
       // Refetch after error or success
-      tanstackQueryClient.invalidateQueries({ queryKey: ['getUser', userId] })
+      tanstackQueryClient.invalidateQueries({ queryKey })
     },
   })
 
