@@ -1,7 +1,0 @@
-{
-  "changes": {
-    "packages/generator/package.json": "Patch"
-  },
-  "note": "Keep the value of the property that tells the members of a union apart, instead of the first member's value for all of them",
-  "date": "2026-12-26T13:20:00Z"
-}
