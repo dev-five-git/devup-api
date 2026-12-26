@@ -1,7 +1,0 @@
-{
-  "changes": {
-    "packages/react-query/package.json": "Patch"
-  },
-  "note": "Correct the README, which showed functions and query keys that do not exist",
-  "date": "2026-12-25T16:45:00Z"
-}
