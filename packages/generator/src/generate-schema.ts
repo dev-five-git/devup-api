@@ -91,6 +91,30 @@ function generateEnumName(
 }
 
 /**
+ * Whether an alias of this name would stand for other values. The members of a
+ * union repeat the same property (`shape: 'circle'` | `shape: 'square'`), so
+ * they all get one name, and a component can already be called that.
+ */
+function isTakenByOthers(
+  name: string,
+  values: (string | number)[],
+  context: SchemaProcessingContext,
+  document: OpenAPIV3_1.Document,
+): boolean {
+  const component = document.components?.schemas?.[name]
+  const others = [
+    context.enums.get(name)?.values,
+    component && 'enum' in component ? component.enum : undefined,
+  ]
+  return others.some(
+    (other) =>
+      other !== undefined &&
+      (other.length !== values.length ||
+        other.some((value, i) => value !== values[i])),
+  )
+}
+
+/**
  * Options for component reference handling
  */
 export interface ComponentRefOptions {
@@ -245,12 +269,15 @@ export function getTypeFromSchema(
 
     // Handle enum
     if (schemaObj.enum) {
+      const enumName =
+        context && generateEnumName(context, schemaObj.enum as string[])
       // If context is provided, register the enum and return a reference
-      if (context) {
-        const enumName = generateEnumName(context, schemaObj.enum)
-        const existingEnum = context.enums.get(enumName)
-
-        if (!existingEnum) {
+      if (
+        context &&
+        enumName &&
+        !isTakenByOthers(enumName, schemaObj.enum, context, document)
+      ) {
+        if (!context.enums.has(enumName)) {
           context.enums.set(enumName, {
             name: enumName,
             values: schemaObj.enum as (string | number)[],
@@ -264,7 +291,7 @@ export function getTypeFromSchema(
         }
       }
 
-      // Fallback: inline enum type (for backward compatibility)
+      // Inline the values: no context, or the name already means other values
       const enumType = schemaObj.enum.map((v) => `"${String(v)}"`).join(' | ')
       return {
         type: nullable ? `${enumType} | null` : enumType,
