@@ -27,6 +27,7 @@ import {
   isPlainObject,
   objectToFormData,
   objectToURLSearchParams,
+  sendAgainOnFailure,
 } from './utils'
 
 // biome-ignore lint/suspicious/noExplicitAny: any is used to allow for flexibility in the type
@@ -335,10 +336,17 @@ export class DevupApi<S extends ConditionalKeys<DevupApiServers>> {
       ? (request.clone() as Request)
       : request
 
+    const send = () =>
+      (extraOptions ? fetch(sent, extraOptions) : fetch(sent)).then(
+        (response) => convertResponse(request, response),
+      )
+
     let ret = (await (tempResponse
       ? convertResponse(request, tempResponse)
-      : (extraOptions ? fetch(sent, extraOptions) : fetch(sent)).then(
-          (response) => convertResponse(request, response),
+      : sendAgainOnFailure(
+          send,
+          request,
+          mergedOptions.retry,
         ))) as DevupApiResponse<
       ExtractValue<O, 'response'>,
       ExtractValue<O, 'error'>

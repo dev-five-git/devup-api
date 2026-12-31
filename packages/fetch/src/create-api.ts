@@ -1,4 +1,8 @@
-import type { ConditionalKeys, DevupApiServers } from '@devup-api/core'
+import type {
+  ConditionalKeys,
+  DevupApiRequestInit,
+  DevupApiServers,
+} from '@devup-api/core'
 import { DevupApi } from './api'
 
 // Implementation
@@ -10,7 +14,8 @@ export function createApi<
     | ({
         baseUrl?: string
         serverName?: S
-      } & RequestInit),
+      } & RequestInit &
+        Pick<DevupApiRequestInit, 'retry'>),
 ): DevupApi<S> {
   const {
     baseUrl = '',

@@ -26,6 +26,12 @@ export type DevupApiRequestInit = Omit<RequestInit, 'body'> & {
         | (number | string | boolean)[]
       >
   middleware?: Middleware[]
+  /**
+   * How many more times a GET or HEAD is sent when its connection fails before the answer is read.
+   * Other methods are never sent again, as the server may have done what they asked.
+   * @default {0}
+   */
+  retry?: number
 }
 
 // biome-ignore lint/suspicious/noExplicitAny: any is used to allow for flexibility in the type

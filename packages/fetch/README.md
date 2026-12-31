@@ -95,6 +95,19 @@ const { data } = await api.get('/posts', {
 })
 ```
 
+### Retrying a Dropped Connection
+
+A server can close a kept-alive connection just as a request goes out. Browsers send such a request again by themselves, but `fetch` in Node.js fails with `fetch failed` (`ECONNRESET`). With `retry`, a GET or HEAD whose connection fails is sent again up to that many times:
+
+```ts
+const api = createApi({ baseUrl: 'https://api.example.com', retry: 1 })
+
+// Or for one request
+await api.get('/posts', { retry: 1 })
+```
+
+Other methods are never sent again, as the server may already have done what they asked. An answer from the server, such as a 503, and an aborted request are not retried either.
+
 ### Response Handling
 
 All methods return a promise that resolves to:
