@@ -1,8 +1,0 @@
-{
-  "changes": {
-    "packages/core/package.json": "Patch",
-    "packages/fetch/package.json": "Patch"
-  },
-  "note": "Add a retry option that sends a GET or HEAD again when its connection fails, as browsers do and Node.js does not",
-  "date": "2026-12-31T00:40:00Z"
-}
