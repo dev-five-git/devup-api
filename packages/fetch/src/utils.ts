@@ -100,6 +100,7 @@ const REQUEST_OPTIONS = new Set([
   'redirect',
   'referrer',
   'referrerPolicy',
+  'retry',
   'signal',
   'window',
 ])
@@ -116,4 +117,28 @@ export function getExtraFetchOptions(
     ([key, value]) => value !== undefined && !REQUEST_OPTIONS.has(key),
   )
   return extra.length > 0 ? Object.fromEntries(extra) : undefined
+}
+
+/**
+ * Sends a GET or HEAD up to `retry` more times when its connection fails, for example because
+ * the server closed a kept-alive connection just as the request went out. Node.js gives that
+ * failure to the caller, where a browser sends the request again by itself.
+ */
+export async function sendAgainOnFailure<T>(
+  send: () => Promise<T>,
+  { method, signal }: Request,
+  retry = 0,
+): Promise<T> {
+  let left = method === 'GET' || method === 'HEAD' ? retry : 0
+  for (;;) {
+    try {
+      return await send()
+    } catch (error) {
+      // An answer that is not JSON came over a connection that works
+      if (left <= 0 || signal.aborted || error instanceof SyntaxError) {
+        throw error
+      }
+      left -= 1
+    }
+  }
 }

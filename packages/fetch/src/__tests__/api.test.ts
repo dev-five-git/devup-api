@@ -913,3 +913,131 @@ test.each([
     expect(result.url).toBe(path)
   },
 )
+
+/** The answers to give in turn: an Error is a connection that fails. */
+function answerInTurn(...answers: (Error | Response)[]) {
+  const fetcher = mock(async (_request: Request, _init?: RequestInit) => {
+    const answer = answers.shift()
+    if (answer instanceof Error) throw answer
+    return answer
+  })
+  globalThis.fetch = fetcher as unknown as typeof fetch
+  return fetcher
+}
+
+const dropped = () => new TypeError('fetch failed')
+
+test.each(['GET', 'HEAD'])(
+  'retry sends a %s again when its connection fails',
+  async (method) => {
+    const fetcher = answerInTurn(dropped(), json({ id: 1 }))
+    const api = createApi({ baseUrl: 'https://api.example.com', retry: 1 })
+
+    const result = await api.request('/test' as never, { method } as never)
+
+    expect(result.isOk).toBe(true)
+    expect(fetcher).toHaveBeenCalledTimes(2)
+    expect(fetcher.mock.calls[1]?.[0].url).toBe('https://api.example.com/test')
+  },
+)
+
+test('retry sends a request again when the connection fails while reading', async () => {
+  const cut = new Response(
+    new ReadableStream({
+      start: (controller) => controller.error(new TypeError('terminated')),
+    }),
+  )
+  const fetcher = answerInTurn(cut, json({ id: 1 }))
+  const api = createApi({ baseUrl: 'https://api.example.com', retry: 1 })
+
+  const result = await api.get('/test' as never)
+
+  expect(result.data as unknown).toEqual({ id: 1 })
+  expect(fetcher).toHaveBeenCalledTimes(2)
+})
+
+test('retry gives the last failure when every attempt fails', async () => {
+  const last = dropped()
+  const fetcher = answerInTurn(dropped(), dropped(), last, json({ id: 1 }))
+  const api = createApi({ baseUrl: 'https://api.example.com', retry: 2 })
+
+  await expect(api.get('/test' as never)).rejects.toBe(last)
+  expect(fetcher).toHaveBeenCalledTimes(3)
+})
+
+test('a request is sent once unless retry is given', async () => {
+  const fetcher = answerInTurn(dropped(), json({ id: 1 }))
+  const api = createApi('https://api.example.com')
+
+  await expect(api.get('/test' as never)).rejects.toThrow('fetch failed')
+  expect(fetcher).toHaveBeenCalledTimes(1)
+})
+
+test('retry of a request replaces the default one', async () => {
+  const fetcher = answerInTurn(dropped(), json({ id: 1 }))
+  const api = createApi({ baseUrl: 'https://api.example.com', retry: 1 })
+
+  await expect(
+    api.get('/test' as never, { retry: 0 } as never),
+  ).rejects.toThrow('fetch failed')
+  expect(fetcher).toHaveBeenCalledTimes(1)
+})
+
+test.each(['POST', 'PUT', 'PATCH', 'DELETE'])(
+  'retry never sends a %s again, as the server may have done it',
+  async (method) => {
+    const fetcher = answerInTurn(dropped(), json({ id: 1 }))
+    const api = createApi({ baseUrl: 'https://api.example.com', retry: 1 })
+
+    await expect(
+      api.request('/test' as never, { method } as never),
+    ).rejects.toThrow('fetch failed')
+    expect(fetcher).toHaveBeenCalledTimes(1)
+  },
+)
+
+test('retry leaves an answer of the server as it is', async () => {
+  const fetcher = answerInTurn(json({ code: 'down' }, 503), json({ id: 1 }))
+  const api = createApi({ baseUrl: 'https://api.example.com', retry: 1 })
+
+  const result = await api.get('/test' as never)
+
+  expect(result.response.status).toBe(503)
+  expect(fetcher).toHaveBeenCalledTimes(1)
+})
+
+test('retry does not ask again for an answer that is not JSON', async () => {
+  const fetcher = answerInTurn(new Response('<html>'), json({ id: 1 }))
+  const api = createApi({ baseUrl: 'https://api.example.com', retry: 1 })
+
+  await expect(api.get('/test' as never)).rejects.toBeInstanceOf(SyntaxError)
+  expect(fetcher).toHaveBeenCalledTimes(1)
+})
+
+test('retry stops when the request is aborted', async () => {
+  const controller = new AbortController()
+  const fetcher = mock(async () => {
+    controller.abort()
+    throw dropped()
+  })
+  globalThis.fetch = fetcher as unknown as typeof fetch
+  const api = createApi({ baseUrl: 'https://api.example.com', retry: 1 })
+
+  await expect(
+    api.get('/test' as never, { signal: controller.signal } as never),
+  ).rejects.toThrow('fetch failed')
+  expect(fetcher).toHaveBeenCalledTimes(1)
+})
+
+test('retry is not given to fetch, and the other options are given every time', async () => {
+  const next = { revalidate: 60 }
+  const fetcher = answerInTurn(dropped(), json({ id: 1 }))
+  const api = createApi({ baseUrl: 'https://api.example.com', retry: 1 })
+
+  await api.get('/test' as never, { next } as never)
+
+  expect(fetcher.mock.calls.map((call) => call[1])).toEqual([
+    { next },
+    { next },
+  ])
+})
